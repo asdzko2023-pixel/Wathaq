@@ -116,6 +116,38 @@ async function refresh(){
  if(!state.user){render();return}
  try{if(state.view==='customer')await customerData();if(state.view==='merchant')await merchantData();render()}catch(e){console.error(e);app.innerHTML='<div class="empty"><b>تعذر تحميل البيانات</b>'+esc(e.message||'خطأ غير معروف')+'<br><button class="btn btn-soft" data-refresh>إعادة المحاولة</button></div>'}
 }
+function merchantActivityMarkup(){
+  return '<div class="empty muted">سجل النشاط غير متاح بعد.</div>';
+}
+
+async function merchantData(){
+  if(!sb) return;
+  const {data,error}=await sb.rpc('merchant_get_my_workspace');
+  if(error) throw error;
+  if(!data||!data.length){
+    state.merchant=null;
+    state.canManageMerchant=false;
+    return;
+  }
+  // TODO: يتعامل مع أول متجر فقط. دعم owner بمالك متعدد لاحقًا.
+  const m=data[0];
+  m.loyalty_programs=[];
+  m.loyalty_accounts=[];
+  state.merchant=m;
+  state.canManageMerchant=true;
+  const {data:programs}=await sb.from('loyalty_programs')
+    .select('id,name,kind,state,version')
+    .eq('merchant_id',m.merchant_id);
+  if(programs&&programs.length){
+    m.loyalty_programs=programs;
+    const ids=programs.map(p=>p.id);
+    const {data:accounts}=await sb.from('loyalty_accounts')
+      .select('*')
+      .in('program_id',ids);
+    m.loyalty_accounts=accounts||[];
+  }
+}
+
 async function action(fn){const x=await fn();if(x?.error)throw x.error;return x?.data??x}
 document.addEventListener('input',e=>{if(e.target.id==='programSearch'){const q=e.target.value.trim().toLowerCase();document.querySelectorAll('[data-program-card]').forEach(card=>{card.hidden=!card.dataset.search.includes(q)})}});
 document.addEventListener('click',async e=>{
