@@ -65,7 +65,7 @@ class HomeDashboard {
   const HomeDashboard({
     required this.displayName,
     required this.pointsBalance,
-    required this.lifetimePoints,
+    this.lifetimePoints = 0,
     required this.programCount,
     required this.activities,
     required this.rewards,
