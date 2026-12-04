@@ -34,6 +34,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         data: (data) => _HomeContent(
           data: data,
           onRefresh: () async => ref.invalidate(homeDashboardProvider),
+          onShowAllRewards: () => setState(() => _selectedTab = 2),
         ),
       ),
       1 => const StoresScreen(),
@@ -80,9 +81,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 }
 
 class _HomeContent extends StatelessWidget {
-  const _HomeContent({required this.data, required this.onRefresh});
+  const _HomeContent({
+    required this.data,
+    required this.onRefresh,
+    required this.onShowAllRewards,
+  });
   final HomeDashboard data;
   final Future<void> Function() onRefresh;
+  final VoidCallback onShowAllRewards;
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +109,13 @@ class _HomeContent extends StatelessWidget {
                 errorBuilder: (_, __, ___) => Text('وثاق', style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: t.primary)),
               ),
               const Spacer(),
-              IconButton(tooltip: 'الإشعارات', onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded)),
+              IconButton(
+                tooltip: 'الإشعارات',
+                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('لا توجد إشعارات حالياً')),
+                ),
+                icon: const Icon(Icons.notifications_none_rounded),
+              ),
               CircleAvatar(
                 radius: 23,
                 backgroundColor: t.primary.withValues(alpha: .10),
@@ -132,7 +144,11 @@ class _HomeContent extends StatelessWidget {
           const SizedBox(height: 20),
           const _QuickActions(),
           const SizedBox(height: 24),
-          const _SectionHeader(title: 'المكافآت المتاحة', action: 'عرض الكل'),
+          _SectionHeader(
+            title: 'المكافآت المتاحة',
+            action: 'عرض الكل',
+            onPressed: onShowAllRewards,
+          ),
           const SizedBox(height: 12),
           if (data.rewards.isEmpty)
             const _EmptyPanel(
@@ -214,15 +230,20 @@ class _QuickActions extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, required this.action});
+  const _SectionHeader({
+    required this.title,
+    required this.action,
+    this.onPressed,
+  });
   final String title;
   final String action;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) => Row(
         children: [
           Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
-          TextButton(onPressed: () {}, child: Text(action)),
+          TextButton(onPressed: onPressed, child: Text(action)),
         ],
       );
 }

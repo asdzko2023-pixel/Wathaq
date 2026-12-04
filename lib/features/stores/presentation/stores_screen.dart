@@ -66,19 +66,53 @@ class StoreItem {
 class StoresScreen extends ConsumerWidget {
   const StoresScreen({super.key});
 
-  Future<void> _toggleFavorite(WidgetRef ref, StoreItem store) async {
+  Future<void> _toggleFavorite(
+    BuildContext context,
+    WidgetRef ref,
+    StoreItem store,
+  ) async {
     final client = Supabase.instance.client;
-    final user = client.auth.currentUser!;
-    if (store.favorite) {
-      await client.from('favorites').delete()
-          .eq('customer_id', user.id).eq('merchant_id', store.id);
-    } else {
-      await client.from('favorites').upsert(
-        {'customer_id': user.id, 'merchant_id': store.id},
-        onConflict: 'customer_id,merchant_id',
+    final user = client.auth.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('يلزم تسجيل الدخول لإدارة المفضلة.')),
       );
+      return;
     }
-    ref.invalidate(storesProvider);
+
+    try {
+      if (store.favorite) {
+        await client.from('favorites').delete()
+            .eq('customer_id', user.id).eq('merchant_id', store.id);
+      } else {
+        await client.from('favorites').insert({
+          'customer_id': user.id,
+          'merchant_id': store.id,
+        });
+      }
+      ref.invalidate(storesProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              store.favorite ? 'تمت إزالة المتجر من المفضلة.' : 'تمت إضافة المتجر إلى المفضلة.',
+            ),
+          ),
+        );
+      }
+    } on PostgrestException catch (exception) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تحديث المفضلة: ${exception.message}')),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('حدث خطأ أثناء تحديث المفضلة. حاول مرة أخرى.')),
+        );
+      }
+    }
   }
 
   Future<void> _joinProgram(BuildContext context, WidgetRef ref, StoreProgram program) async {
@@ -140,7 +174,7 @@ class StoresScreen extends ConsumerWidget {
                             ])),
                             IconButton(
                               tooltip: store.favorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة',
-                              onPressed: () => _toggleFavorite(ref, store),
+                              onPressed: () => _toggleFavorite(context, ref, store),
                               icon: Icon(store.favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: store.favorite ? t.error : t.primary),
                             ),
                           ],
