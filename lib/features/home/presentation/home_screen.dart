@@ -125,9 +125,9 @@ class _HomeContent extends StatelessWidget {
           const SizedBox(height: 18),
           PointsCard(
             points: data.pointsBalance,
-            level: 'عضو وثاق',
-            nextLevel: 'تفاصيل المستوى لاحقاً',
-            progress: 0,
+            level: data.membershipProgress.level,
+            nextLevel: data.membershipProgress.nextLevel,
+            progress: data.membershipProgress.progress,
           ),
           const SizedBox(height: 20),
           const _QuickActions(),

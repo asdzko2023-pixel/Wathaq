@@ -65,6 +65,7 @@ class HomeDashboard {
   const HomeDashboard({
     required this.displayName,
     required this.pointsBalance,
+    required this.lifetimePoints,
     required this.programCount,
     required this.activities,
     required this.rewards,
@@ -73,14 +74,19 @@ class HomeDashboard {
 
   final String displayName;
   final int pointsBalance;
+  final int lifetimePoints;
   final int programCount;
   final List<ActivityEntry> activities;
   final List<RewardPreview> rewards;
   final bool isOfflineCache;
 
+  MembershipProgress get membershipProgress =>
+      MembershipProgress.fromLifetimePoints(lifetimePoints);
+
   HomeDashboard asOfflineCache() => HomeDashboard(
     displayName: displayName,
     pointsBalance: pointsBalance,
+    lifetimePoints: lifetimePoints,
     programCount: programCount,
     activities: activities,
     rewards: rewards,
@@ -90,6 +96,7 @@ class HomeDashboard {
   Map<String, dynamic> toJson() => {
     'displayName': displayName,
     'pointsBalance': pointsBalance,
+    'lifetimePoints': lifetimePoints,
     'programCount': programCount,
     'activities': activities.map((item) => item.toJson()).toList(),
     'rewards': rewards.map((item) => item.toJson()).toList(),
@@ -98,6 +105,7 @@ class HomeDashboard {
   factory HomeDashboard.fromJson(Map<String, dynamic> json) => HomeDashboard(
     displayName: json['displayName'] as String,
     pointsBalance: (json['pointsBalance'] as num).toInt(),
+    lifetimePoints: (json['lifetimePoints'] as num?)?.toInt() ?? 0,
     programCount: (json['programCount'] as num).toInt(),
     activities: (json['activities'] as List)
         .map((item) => ActivityEntry.fromJson(Map<String, dynamic>.from(item as Map))).toList(),
@@ -106,6 +114,44 @@ class HomeDashboard {
   );
 }
 
+class MembershipProgress {
+  const MembershipProgress({
+    required this.level,
+    required this.nextLevel,
+    required this.progress,
+  });
+
+  final String level;
+  final String nextLevel;
+  final double progress;
+
+  factory MembershipProgress.fromLifetimePoints(int points) {
+    const tiers = [
+      (name: 'عضو وثاق', min: 0, next: 51),
+      (name: 'عضو وثاق فضي', min: 51, next: 201),
+      (name: 'عضو وثاق ذهبي', min: 201, next: 701),
+      (name: 'عضو وثاق بلاتيني', min: 701, next: 2001),
+      (name: 'عضو وثاق ماسي', min: 2001, next: null),
+    ];
+
+    final current = tiers.lastWhere((tier) => points >= tier.min);
+
+    if (current.next == null) {
+      return const MembershipProgress(
+        level: 'عضو وثاق ماسي',
+        nextLevel: 'أعلى مستوى',
+        progress: 1,
+      );
+    }
+
+    return MembershipProgress(
+      level: current.name,
+      nextLevel: tiers.firstWhere((tier) => tier.min == current.next).name,
+      progress: ((points - current.min) / (current.next! - current.min))
+          .clamp(0.0, 1.0),
+    );
+  }
+}
 class HomeRepository {
   HomeRepository(this._client);
   final SupabaseClient _client;
@@ -114,7 +160,7 @@ class HomeRepository {
     final user = _client.auth.currentUser;
     if (user == null) throw AuthException('يجب تسجيل الدخول أولاً.');
     final prefs = await SharedPreferences.getInstance();
-    final cacheKey = 'wathaq.home.v1.${user.id}';
+    final cacheKey = 'wathaq.home.v2.${user.id}';
 
     try {
       final profile = await _client
@@ -126,12 +172,18 @@ class HomeRepository {
       // Read relations independently to avoid ambiguous PostgREST embeds.
       final accounts = await _client
           .from('loyalty_accounts')
-          .select('id, merchant_id, program_id, points_balance')
+          .select('id, merchant_id, program_id, points_balance, lifetime_points')
           .eq('customer_id', user.id);
 
       final points = accounts.fold<int>(
         0,
         (sum, row) => sum + ((row['points_balance'] as num?)?.toInt() ?? 0),
+      );
+
+      final lifetimePoints = accounts.fold<int>(
+        0,
+        (sum, row) =>
+            sum + ((row['lifetime_points'] as num?)?.toInt() ?? 0),
       );
 
       final ledger = await _client
@@ -202,6 +254,7 @@ class HomeRepository {
       final dashboard = HomeDashboard(
         displayName: displayName,
         pointsBalance: points,
+        lifetimePoints: lifetimePoints,
         programCount: accounts.length,
         activities: activities,
         rewards: rewards,
