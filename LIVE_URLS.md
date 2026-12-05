@@ -6,11 +6,10 @@
 |---|---|---|
 | https://wathaq-platform-admin.vercel.app/ | `platform-admin/index.html` | Vercel |
 | https://wathaq-platform-admin.vercel.app/merchant.html | `platform-admin/merchant.html` | Vercel |
-| https://asdzko2023-pixel.github.io/Wathaq/ | `web/` (build → `public/`) | GitHub Pages |
 
 ## ملاحظات
 
-- رابط GitHub Pages أعلاه مؤكد وفق Run #116 الناجح وتحقق المستخدم من فتح الرابط.
-- مصدر واجهة PWA هو `web/`; يقوم `app/build.mjs` بإنشاء ملفات النشر داخل `public/`.
-- نشر GitHub Pages الإنتاجي مضبوط في سير العمل ليتم تشغيله يدويًا من `main` بعد اختيار `deploy_production=true`.
+- تم حذف رابط GitHub Pages التجريبي القديم من قائمة الروابط المعتمدة.
+- **حالة GitHub Pages: لم يتم تأكيد إلغاء النشر بعد.** أداة GitHub المتاحة لم تدعم طلب DELETE إلى `/repos/asdzko2023-pixel/Wathaq/pages`; يلزم إيقاف Pages يدوياً من إعدادات المستودع.
+- مصدر واجهة PWA مؤرشف في `archive/web/`، والتركيز الحالي على تطبيق Flutter (APK).
 - بوابة التاجر موجودة على `merchant.html` ضمن نشر Vercel.
