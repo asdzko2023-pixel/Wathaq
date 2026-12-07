@@ -1,16 +1,6 @@
 name: WATHAQ Android Release (3 APKs)
 on:
   workflow_dispatch:
-  push:
-    branches: [native/flutter-customer-foundation]
-    paths:
-      - 'lib/**'
-      - 'test/**'
-      - 'assets/**'
-      - 'pubspec.yaml'
-      - '.github/workflows/flutter-android-release.yml'
-      - 'scripts/download_fonts.sh'
-      - 'scripts/configure_android.py'
 permissions:
   contents: read
 
@@ -22,6 +12,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate Android release signing secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          for name in \
+            ANDROID_KEYSTORE_BASE64 \
+            ANDROID_KEYSTORE_PASSWORD \
+            ANDROID_KEY_ALIAS \
+            ANDROID_KEY_PASSWORD
+          do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required repository secret: $name"
+              exit 1
+            fi
+          done
+
+          KEYSTORE_PATH="$RUNNER_TEMP/wathaq-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -35,6 +52,60 @@ jobs:
           sed -i 's/android:label="app"/android:label="WATHAQ"/' android/app/src/main/AndroidManifest.xml
           test -f android/app/src/main/kotlin/com/wathaq/app/MainActivity.kt
           grep -q '^package com.wathaq.app' android/app/src/main/kotlin/com/wathaq/app/MainActivity.kt
+      - name: Configure Android release signing
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          path = Path("android/app/build.gradle.kts")
+          content = path.read_text()
+
+          pattern = re.compile(r'^(\s*)buildTypes\s*\{', re.MULTILINE)
+          match = pattern.search(content)
+
+          if not match:
+              raise SystemExit("buildTypes block not found in Gradle file")
+
+          indent = match.group(1)
+
+          if 'create("release")' in content:
+              raise SystemExit("Release signing already configured")
+
+          signing_block = f"""{indent}signingConfigs {{
+          {indent}    create("release") {{
+          {indent}        storeFile = file(
+          {indent}            System.getenv("ANDROID_KEYSTORE_PATH")
+          {indent}                ?: error("Missing ANDROID_KEYSTORE_PATH")
+          {indent}        )
+          {indent}        storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+          {indent}            ?: error("Missing ANDROID_KEYSTORE_PASSWORD")
+          {indent}        keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+          {indent}            ?: error("Missing ANDROID_KEY_ALIAS")
+          {indent}        keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+          {indent}            ?: error("Missing ANDROID_KEY_PASSWORD")
+          {indent}    }}
+          {indent}}}
+
+          """
+
+          content = content[:match.start()] + signing_block + content[match.start():]
+
+          debug_pattern = re.compile(
+              r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)'
+          )
+          if not debug_pattern.search(content):
+              raise SystemExit("Expected debug signing config not found")
+
+          content = debug_pattern.sub(
+              'signingConfig = signingConfigs.getByName("release")',
+              content,
+              count=1
+          )
+
+          path.write_text(content)
+          print("Release signing configured successfully")
+          PY
       - name: Register Supabase OAuth deep link
         run: python3 scripts/configure_android.py
       - name: Install bundled Arabic font
@@ -51,6 +122,9 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
             echo "::error::Missing GitHub Actions secrets SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY)."
@@ -62,6 +136,40 @@ jobs:
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk release-apks/WATHAQ-armeabi-v7a-release.apk
           cp build/app/outputs/flutter-apk/app-x86_64-release.apk release-apks/WATHAQ-x86_64-release.apk
           ls -lh release-apks
+      - name: Verify APK signature (must NOT be debug)
+        run: |
+          set -euo pipefail
+
+          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" \
+            -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+
+          APK=$(find build/app/outputs/flutter-apk \
+            -name "app-arm64-v8a-release.apk" | head -1)
+
+          if [ -z "$APK" ]; then
+            echo "::error::APK not found at expected path"
+            exit 1
+          fi
+
+          echo "Verifying signature of: $APK"
+
+          # TODO: compare certificate SHA-256 fingerprint against expected value
+          CERT=$("$BUILD_TOOLS/apksigner" verify --print-certs "$APK" 2>&1 \
+            | grep -i "certificate DN:" || true)
+
+          echo "Certificate: $CERT"
+
+          if echo "$CERT" | grep -qi "CN=Android Debug"; then
+            echo "::error::APK is signed with DEBUG key. Signing configuration failed."
+            exit 1
+          fi
+
+          if [ -z "$CERT" ]; then
+            echo "::error::Could not extract APK certificate."
+            exit 1
+          fi
+
+          echo "APK has a non-debug signing certificate."
       - uses: actions/upload-artifact@v4
         with:
           name: WATHAQ-Android-Release-3-ABIs

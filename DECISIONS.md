@@ -2,6 +2,11 @@
 
 سجل القرارات الاستراتيجية وأسبابها.
 
+## 2026-12-08
+
+### القرار: اعتماد توقيع Android Release الدائم
+اعتماد ملف JKS دائم باسم `wathaq-release.jks` وAlias باسم `wathaq-release` لتوقيع إصدارات Android Release. تُمرر بيانات المفتاح إلى GitHub Actions عبر Repository secrets الأربعة: `ANDROID_KEYSTORE_BASE64` و`ANDROID_KEYSTORE_PASSWORD` و`ANDROID_KEY_ALIAS` و`ANDROID_KEY_PASSWORD`. يُشغّل Workflow الإصدار يدوياً فقط عبر `workflow_dispatch` لتجنب البناءات العرضية. يتحقق Workflow من وجود الأسرار ويفك المفتاح في مساحة Runner المؤقتة ويضبط Gradle لتوقيع Release ويرفض شهادة Android Debug. يبقى Workflow الخاص بـ Debug مستقلاً دون تغيير. لا يُشغّل البناء أو يُوزع APK إلا بعد تشغيل يدوي ومراجعة النتيجة.
+
 ## 2026-12-04
 
 ### القرار: احتساب مستوى عضوية وثاق من النقاط المكتسبة مدى الحياة

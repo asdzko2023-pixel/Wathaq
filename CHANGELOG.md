@@ -1,5 +1,9 @@
 # WATHAQ — Changelog
 
+## 2026-12-08
+
+- اعتماد توقيع Android Release الدائم عبر JKS وأسرار GitHub Actions Repository الأربعة؛ أصبح Workflow الإصدار يدوياً فقط عبر `workflow_dispatch`. أضيف التحقق من عدم استخدام شهادة Android Debug وتوثيق إنشاء المفتاح والنسخ الاحتياطي وCodespaces. لم يُشغّل البناء ولم يُنتج APK ضمن هذا التغيير.
+
 ## 2026-12-04
 
 - احتساب مستويات عضوية وثاق الخمسة من مجموع `lifetime_points` في حسابات العميل.

@@ -41,3 +41,24 @@ node app/build.mjs
 4. مراجعة تجربة الاستخدام على أجهزة Android فعلية، ثم نشر النسخة بعد إكمال الإعدادات.
 
 لا تستخدم مفاتيح service-role في الواجهة، ولا تعتبر بيانات الاختبار أرصدة حقيقية.
+
+## Android Release APK Signing
+
+The WATHAQ Android release workflow uses a permanent JKS signing key.
+
+Before building a signed release:
+
+1. Create and verify the permanent keystore.
+2. Store independent secure backups of the original JKS file.
+3. Configure the four GitHub Actions Repository secrets:
+   - `ANDROID_KEYSTORE_BASE64`
+   - `ANDROID_KEYSTORE_PASSWORD`
+   - `ANDROID_KEY_ALIAS`
+   - `ANDROID_KEY_PASSWORD`
+4. Run the `WATHAQ Android Release (3 APKs)` workflow manually using `workflow_dispatch`.
+5. Confirm that APK signature verification succeeds before distributing the release artifacts.
+
+See [`docs/ANDROID_SIGNING.md`](docs/ANDROID_SIGNING.md) for the complete
+key-generation, backup, Codespaces, and GitHub Actions instructions.
+
+Never commit the keystore or its Base64 representation to the repository.
