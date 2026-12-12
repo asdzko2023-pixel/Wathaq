@@ -2,6 +2,11 @@
 
 سجل القرارات الاستراتيجية وأسبابها.
 
+## 2026-12-13
+
+### القرار: إصلاح بنية HTML لقسم نظام الولاء
+Rebuilt loyalty section HTML structure; no null checks needed.
+
 ## 2026-12-08
 
 ### القرار: اعتماد توقيع Android Release الدائم
