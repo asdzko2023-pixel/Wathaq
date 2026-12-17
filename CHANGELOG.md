@@ -1,5 +1,9 @@
 # WATHAQ — Changelog
 
+## 2026-12-17
+
+- Add audit triggers for `loyalty_programs` and `rewards`, prevent activation for inactive merchants, and auto-pause programs on merchant suspension. Migration committed to `main`; pending manual application to the live Supabase project.
+
 ## 2026-12-13
 
 - Fix null exception in admin loyalty section.
