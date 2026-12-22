@@ -10,6 +10,19 @@
 ## ملاحظات
 
 - تم حذف رابط GitHub Pages التجريبي القديم من قائمة الروابط المعتمدة.
-- **حالة GitHub Pages: لم يتم تأكيد إلغاء النشر بعد.** أداة GitHub المتاحة لم تدعم طلب DELETE إلى `/repos/asdzko2023-pixel/Wathaq/pages`; يلزم إيقاف Pages يدوياً من إعدادات المستودع.
+- **GitHub Pages:** unpublished on 2026-12-05. Reference commit: `b73c8776d25293f63efd5628921716b4847d3aaa`.
 - مصدر واجهة PWA مؤرشف في `archive/web/`، والتركيز الحالي على تطبيق Flutter (APK).
 - بوابة التاجر موجودة على `merchant.html` ضمن نشر Vercel.
+
+## إعدادات Vercel
+
+- Production Branch: `main`.
+- Root Directory: `platform-admin/`.
+- Auto-deploy from `main`: Yes.
+
+## Android APK release
+
+- Workflow: `.github/workflows/flutter-android-release.yml`.
+- Trigger: manual only (`workflow_dispatch`).
+- Signing: permanent keystore; credentials are supplied through GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`.
+- APK release is separate from Vercel and is not hosted on Vercel.

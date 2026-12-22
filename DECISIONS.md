@@ -5,7 +5,10 @@
 ## 2026-12-17
 
 ### القرار: اعتماد استراتيجية Audit Triggers مع context flag
-اعتماد Audit Triggers لتغييرات `loyalty_programs` و`rewards`، مع إبقاء التسجيل التفصيلي داخل RPCs الإدارية واستخدام `set_config('app.audit_source', 'rpc', true)` لتجنب إدخالات Audit المكررة. يسجل Trigger A/B التغييرات المباشرة، ويسجل Trigger A تغييرات auto-pause عند تعليق التاجر. لا تتم إعادة تفعيل البرامج تلقائياً عند استئناف التاجر. Migration أضيفت إلى المستودع وتنتظر التطبيق اليدوي على Supabase.
+اعتماد Audit Triggers لتغييرات `loyalty_programs` و`rewards`، مع إبقاء التسجيل التفصيلي داخل RPCs الإدارية واستخدام `set_config('app.audit_source', 'rpc', true)` لتجنب إدخالات Audit المكررة. يسجل Trigger A/B التغييرات المباشرة، ويسجل Trigger A تغييرات auto-pause عند تعليق التاجر. لا تتم إعادة تفعيل البرامج تلقائياً عند استئناف التاجر. طُبقت Migration على Supabase بتاريخ 2026-12-17، وأعاد SQL Editor `Success. No rows returned`. لم يُختبر auto-pause بعد، كما لم يتم التحقق من RLS أو سجلات `audit_events`.
+
+### القرار: فصل مسؤوليات الإدارة والتاجر وترتيب مراحل التنفيذ
+الإدارة (Admin) للإشراف فقط: اعتماد التجار، الاشتراكات، المستخدمون، وسجل التدقيق. التاجر (Merchant) للعمليات اليومية: برامج الولاء، المكافآت، الموظفون، وQR. ترتيب التنفيذ: Phase 1 Audit Triggers (Migration مطبقة؛ auto-pause وRLS/audit_events pending)؛ Phase 2 Admin Cleanup (إزالة وظائف التاجر الثماني من `platform-admin/app.js`)؛ Phase 3 Merchant Programs/Rewards UI؛ Phase 4 QR RPCs؛ Phase 5 QR UI؛ Phase 6 APK + Testing. لا يبدأ Phase 2 قبل إغلاق التحقق المطلوب للمرحلة الأولى.
 
 ## 2026-12-13
 

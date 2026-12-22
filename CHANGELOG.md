@@ -2,7 +2,12 @@
 
 ## 2026-12-17
 
-- Add audit triggers for `loyalty_programs` and `rewards`, prevent activation for inactive merchants, and auto-pause programs on merchant suspension. Migration committed to `main`; pending manual application to the live Supabase project.
+### Phase 1 — Audit Triggers applied
+
+- Applied `supabase/migrations/20261216090000_loyalty_audit_and_merchant_suspension.sql` to Supabase on 2026-12-17; SQL Editor returned `Success. No rows returned`.
+- Added triggers: `loyalty_programs_audit`, `rewards_audit`, `loyalty_programs_activation_guard`, and `merchants_auto_pause_loyalty_programs`.
+- Admin RPCs: `admin_set_loyalty_program_state` and `admin_set_reward_active`; both set `app.audit_source` to `rpc` before UPDATE to prevent duplicate audit entries.
+- Auto-pause behavior: NOT YET TESTED. RLS / `audit_events` verification: NOT YET VERIFIED.
 
 ## 2026-12-13
 
