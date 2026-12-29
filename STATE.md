@@ -1,6 +1,6 @@
 # WATHAQ — Current State
 
-**تاريخ التحديث:** 2026-12-23
+**تاريخ التحديث:** 2026-12-29
 
 **حالة المشروع الحالية: تطبيق Flutter (APK) مع إعداد توقيع Release دائم.**
 
@@ -21,6 +21,8 @@
 - Triggers المضافة: `loyalty_programs_audit` على `loyalty_programs`، و`rewards_audit` على `rewards`، و`loyalty_programs_activation_guard` على `loyalty_programs`، و`merchants_auto_pause_loyalty_programs` على `merchants`.
 - RPCs الإدارية: `admin_set_loyalty_program_state` و`admin_set_reward_active`؛ تستخدم `set_config('app.audit_source', 'rpc', true)` قبل UPDATE لتجنب ازدواج التسجيل.
 - إعداد التوقيع الدائم لإصدارات Android Release وتوثيق إنشاء المفتاح والتحقق منه والنسخ الاحتياطي وإعداد Repository secrets.
+- Phase 2 — Admin Cleanup: اكتملت بدمج PR #7، وتم التحقق منها في Production بتاريخ 2026-12-29.
+- Phase 2 (Admin Cleanup) verified in Production on 2026-12-29.
 
 ### حالة التحقق
 
@@ -43,10 +45,10 @@
 - Admin: الإشراف فقط — اعتماد التجار، الاشتراكات، المستخدمون، وسجل التدقيق.
 - Merchant: العمليات اليومية — برامج الولاء، المكافآت، الموظفون، وQR.
 - Phase 1 — Audit Triggers: Migration مطبقة؛ اختبارات auto-pause وRLS/audit_events ما زالت معلقة.
-- Phase 2 — Admin Cleanup: إزالة وظائف التاجر الثماني من `platform-admin/app.js`.
-- Phase 3 — Merchant Programs/Rewards UI.
+- Phase 2 — Admin Cleanup: **COMPLETE**.
+- Phase 3 — Merchant Programs/Rewards UI: **NEXT**.
 - Phase 4 — QR RPCs.
 - Phase 5 — QR UI.
 - Phase 6 — APK + Testing.
 
-المرحلة التالية بعد استكمال التحقق من Phase 1 هي Phase 2؛ لا يبدأ تنفيذها ضمن هذا التحديث.
+المرحلة التالية هي Phase 3 — Merchant Programs/Rewards UI.

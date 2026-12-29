@@ -2,6 +2,12 @@
 
 سجل القرارات الاستراتيجية وأسبابها.
 
+## 2026-12-29
+
+### القرار: اعتماد OAuth redirect ديناميكي
+
+OAuth redirect uses `window.location.origin + pathname` (dynamic). Works on both Production and Preview without per-environment config.
+
 ## 2026-12-17
 
 ### القرار: اعتماد استراتيجية Audit Triggers مع context flag

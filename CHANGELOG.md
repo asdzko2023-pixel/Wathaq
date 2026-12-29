@@ -1,5 +1,14 @@
 # WATHAQ — Changelog
 
+## 2026-12-29
+
+### Phase 2 — Admin Cleanup completed and verified
+
+- Merged PR #7: removed 8 merchant-operation UIs from Admin.
+- Updated CI checks by removing 6 obsolete greps.
+- Made the OAuth redirect dynamic using `window.location.origin + window.location.pathname`.
+- Verified the Phase 2 changes in Production.
+
 ## 2026-12-17
 
 ### Phase 1 — Audit Triggers applied
